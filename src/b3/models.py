@@ -2,6 +2,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+def normalise_row(row) -> dict[str, str]:
+    """Coerce every key/value to text so malformed CSV cells cannot crash a rule."""
+    if not isinstance(row, dict):
+        return {}
+    return {str(key): "" if value is None else str(value) for key, value in row.items()}
+
+
 @dataclass
 class RepoInfo:
     status: str

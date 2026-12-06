@@ -93,6 +93,8 @@ A rejection is never sent automatically: `auto_send` is `False` for every result
 | Several on-time submissions by one person | Latest counts; earlier rows `SUPERSEDED` with the ID that counts | Reviewer queue |
 | Repository 404 (private or missing) | R05 `FAIL`, evidence says anonymous 404 | Reviewer queue |
 | Repository or video check throws | Row isolated as `NEEDS_HUMAN`; batch continues | `results/errors.log` plus summary |
+| Malformed CSV cell (empty, missing or non-text) | Coerced to text before any rule; missing required values become `NEEDS_HUMAN` | Reviewer queue |
+| Unexpected exception inside a rule for one row | Whole row isolated as `NEEDS_HUMAN`; the batch continues with the remaining rows | `results/errors.log` plus summary |
 | Unknown video host | R07 `HUMAN` | Reviewer queue |
 | Incomplete content for a live scan | R10 or R11 must return `HUMAN`, never `PASS` | Reviewer queue |
 
@@ -100,7 +102,7 @@ Mock mode has no external outages; live integrations were not implemented or tes
 
 ## 8. Tests and evaluation
 
-`pytest -q` contains 27 tests: generator reproducibility and data invariants, one or more cases per rule, pipeline counting, late and superseded no-fetch behaviour, crash isolation, deterministic tie-breaking, CLI output, and feedback redaction.
+`pytest -q` contains 31 tests: generator reproducibility and data invariants, one or more cases per rule, pipeline counting, late and superseded no-fetch behaviour, crash isolation (including short/None CSV cells, non-dict rows and an unexpected exception inside a rule), deterministic tie-breaking, CLI output, and feedback redaction.
 
 `PYTHONPATH=src python tests/evaluate.py` compares the run with `labels.csv` and writes `results/evaluation.json` and `results/evaluation.md`.
 
@@ -114,7 +116,7 @@ Honest limitation: the data and labels are synthetic and were authored alongside
 
 ## 9. Cost and speed
 
-Mock mode calls no model and no third-party API, so cost is zero and it performs no network calls. The full 30-row run takes a few milliseconds on the development machine (median and maximum per row are in `results/evaluation.md`). At an illustrative 300 submissions per monthly run, the mock CPU time stays negligible; local machine cost is excluded.
+Mock mode calls no model and no third-party API, so per-run and per-month API cost is $0 and it performs no network calls. The recorded 30-row run took about 7.5 ms wall time (median 0.28 ms, max 0.63 ms per row) on the development machine. At the stated illustrative volume of 300 submissions per monthly run, the same code path is about ten times that work, still well under 0.1 s of CPU; local machine cost is excluded. Exact numbers for the latest run are in `results/evaluation.md`.
 
 A live repository/video check would be dominated by network latency and service limits, not CPU. That latency and any GitHub rate limits are unmeasured because live integration was not implemented. This is a deliberate choice: a tested mock beats an untested live path, and the task allows a clearly marked mock when no paid key is needed.
 

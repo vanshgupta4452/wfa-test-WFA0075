@@ -124,6 +124,14 @@ def test_pii_scan_is_human_and_masks_email():
     assert FAKE_PHONE not in r11.evidence
 
 
+def test_rules_tolerate_none_fields_without_crashing():
+    row = {key: None for key in ("submitted_at", "email", "reference_code",
+                                 "repo_url", "video_url", "option", "hours")}
+    results = evaluate_rules(row, {}, good_repo(), VideoInfo("ok", 200))
+    assert by_id(results, "R01").status == "HUMAN"
+    assert by_id(results, "R07").status == "FAIL"
+
+
 def test_layout_and_optional_fields_warn_without_rejecting():
     empty = good_repo(name="empty", readme_lines=["# WFA0123"], files=["README.md"], contents={"README.md": "# WFA0123"})
     rules = run(repo=empty)

@@ -6,7 +6,7 @@ from .config import (
     ALLOWED_VIDEO_HOSTS, DEADLINE_ISO, FAKE_EMAIL_DOMAINS,
     MAX_VIDEO_SECONDS, REQUIRED_DIRS, REQUIRED_FILES,
 )
-from .models import RepoInfo, RuleResult, VideoInfo
+from .models import RepoInfo, RuleResult, VideoInfo, normalise_row
 
 SECRET_PATTERNS = [
     ("aws_access_key", re.compile(r"AKIA[0-9A-Z]{16}")),
@@ -83,7 +83,7 @@ def _repo_url_valid(url: str) -> bool:
         if any(part in {".", ".."} for part in parts):
             return False
         return len(parts) >= 2 and bool(parts[0]) and bool(parts[1]) and not parts[1].startswith(".")
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, TypeError):
         return False
 
 
@@ -93,7 +93,7 @@ def _video_host(url: str) -> str | None:
         if p.scheme not in {"https", "http"}:
             return None
         return p.hostname.lower() if p.hostname else None
-    except ValueError:
+    except (ValueError, AttributeError, TypeError):
         return None
 
 
@@ -101,6 +101,7 @@ def evaluate_rules(
     row: dict[str, str], issued: dict[str, str], repo: RepoInfo, video: VideoInfo,
     deadline_iso: str = DEADLINE_ISO,
 ) -> list[RuleResult]:
+    row = normalise_row(row)
     results: list[RuleResult] = []
     raw_code = row.get("reference_code", "").strip()
     code = raw_code.upper()
@@ -131,7 +132,7 @@ def evaluate_rules(
             raise ValueError("timezone required")
         results.append(_result("R03", "-", "PASS" if submitted_at <= deadline else "FAIL",
                                "submitted on time" if submitted_at <= deadline else "submitted after deadline"))
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         results.append(_result("R03", "-", "HUMAN", "submission timestamp missing or invalid; verify form record"))
 
     if _repo_url_valid(row.get("repo_url", "")):
