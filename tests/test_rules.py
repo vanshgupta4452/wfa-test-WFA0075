@@ -104,6 +104,13 @@ def test_video_host_visibility_and_duration():
     assert by_id(run(video=VideoInfo("ok", None)), "R09").status == "WARN"
 
 
+def test_video_url_requires_https_and_no_credentials():
+    assert by_id(run(row=base_row(video_url="http://youtu.be/abcdefghijk")), "R07").status == "FAIL"
+    assert by_id(run(row=base_row(video_url="https://user:pass@youtu.be/abcdefghijk")), "R07").status == "FAIL"
+    assert by_id(run(row=base_row(video_url="https://user@youtu.be/abcdefghijk")), "R07").status == "FAIL"
+    assert by_id(run(row=base_row(video_url="https://youtu.be/abcdefghijk")), "R07").status == "PASS"
+
+
 def test_secret_scanner_redacts_and_allows_example_env():
     secret = FAKE_AWS_KEY
     repo = good_repo(contents={"src/app.py": f"API_KEY={secret}\n"})

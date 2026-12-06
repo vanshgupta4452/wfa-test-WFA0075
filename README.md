@@ -32,7 +32,7 @@ These are regression results on 30 synthetic cases authored alongside the rules.
 
 - **G1:** repository link is valid and anonymously readable. A private repo and a missing repo both appear as an anonymous 404.
 - **G2:** the candidate's exact reference code is in the repository name or physical README line 1.
-- **G3:** a supported video link opens anonymously. Unknown hosts go to a person.
+- **G3:** an HTTPS, credential-free link to a supported video host opens anonymously. HTTP or credentialed links fail; unknown hosts go to a person.
 - **G4:** an email/mobile scan flags possible personal data for human judgment. A clean scan is only a screen, not proof that all content is synthetic.
 - **G5:** secret-shaped values and secret-bearing filenames fail, with evidence redacted.
 

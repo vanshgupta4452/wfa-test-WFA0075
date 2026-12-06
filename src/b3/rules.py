@@ -90,9 +90,11 @@ def _repo_url_valid(url: str) -> bool:
 def _video_host(url: str) -> str | None:
     try:
         p = urlsplit(url.strip())
-        if p.scheme not in {"https", "http"}:
+        if p.scheme.lower() != "https":
             return None
-        return p.hostname.lower() if p.hostname else None
+        if not p.hostname or p.username or p.password:
+            return None
+        return p.hostname.lower()
     except (ValueError, AttributeError, TypeError):
         return None
 

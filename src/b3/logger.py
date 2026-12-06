@@ -14,6 +14,8 @@ class JsonlLogger:
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.log_path = self.output_dir / "run_log.jsonl"
         self.error_path = self.output_dir / "errors.log"
+        if self.error_path.exists():
+            self.error_path.unlink()
         self._run_log_written = False
         self._error_log_written = False
 

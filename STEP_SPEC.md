@@ -57,7 +57,7 @@ Rules are pure functions in `src/b3/rules.py`; each is exercised by the named te
 | R04 | G1 | Parse the URL; require `https`, host `github.com`/`www.github.com`, owner and repo path, no credentials, query, fragment or `..`. | Fail evidence: "not a GitHub repository URL". | `test_repo_url_and_anonymous_access`, `test_repo_url_rejects_http_and_path_traversal` |
 | R05 | G1 | Anonymous repository fetch. | ok PASS, not-found-or-private FAIL, error HUMAN. | `test_repo_url_and_anonymous_access`, `test_repo_fetch_error_is_human_not_rejection` |
 | R06 | G2 | Candidate code as an exact token in the repository name or README physical line 1. | PASS with location, FAIL with where a different or later code was found. | `test_repo_code_locations_and_exact_token` |
-| R07 | G3 | Video host must be in the supported set (YouTube, youtu.be, Loom, Drive). | Invalid URL FAIL, other host HUMAN, allowed PASS. | `test_video_host_visibility_and_duration` |
+| R07 | G3 | Video URL must use HTTPS, carry no credentials, and use a supported host (YouTube, youtu.be, Loom, Drive). | Non-HTTPS, credentialed or malformed FAIL; other host HUMAN; allowed PASS. | `test_video_host_visibility_and_duration`, `test_video_url_requires_https_and_no_credentials` |
 | R08 | G3 | Anonymous video fetch; skipped if R07 is not PASS. | ok PASS, sign-in/not-found FAIL, error HUMAN. | `test_video_host_visibility_and_duration` |
 | R09 | - | Duration at most 300 seconds. | Over limit WARN, unknown WARN. | `test_video_host_visibility_and_duration` |
 | R10 | G5 | Scan file names and small file contents for secret patterns and secret-bearing names. | Any hit FAIL; evidence redacted to first four characters and length. | `test_secret_scanner_redacts_and_allows_example_env` |
@@ -96,13 +96,14 @@ A rejection is never sent automatically: `auto_send` is `False` for every result
 | Malformed CSV cell (empty, missing or non-text) | Coerced to text before any rule; missing required values become `NEEDS_HUMAN` | Reviewer queue |
 | Unexpected exception inside a rule for one row | Whole row isolated as `NEEDS_HUMAN`; the batch continues with the remaining rows | `results/errors.log` plus summary |
 | Unknown video host | R07 `HUMAN` | Reviewer queue |
+| Video URL uses HTTP or embeds credentials | R07 `FAIL`, no fetch | Reviewer queue |
 | Incomplete content for a live scan | R10 or R11 must return `HUMAN`, never `PASS` | Reviewer queue |
 
 Mock mode has no external outages; live integrations were not implemented or tested. The mock therefore exercises the error paths through tests, not through real network failures.
 
 ## 8. Tests and evaluation
 
-`pytest -q` contains 31 tests: generator reproducibility and data invariants, one or more cases per rule, pipeline counting, late and superseded no-fetch behaviour, crash isolation (including short/None CSV cells, non-dict rows and an unexpected exception inside a rule), deterministic tie-breaking, CLI output, and feedback redaction.
+`pytest -q` contains 33 tests: generator reproducibility and data invariants, one or more cases per rule, pipeline counting, late and superseded no-fetch behaviour, crash isolation (including short/None CSV cells, non-dict rows and an unexpected exception inside a rule), deterministic tie-breaking, stale error-log cleanup, CLI output, and feedback redaction.
 
 `PYTHONPATH=src python tests/evaluate.py` compares the run with `labels.csv` and writes `results/evaluation.json` and `results/evaluation.md`.
 
@@ -122,7 +123,7 @@ A live repository/video check would be dominated by network latency and service 
 
 ## 10. Logging
 
-`results/run_log.jsonl` writes one JSON object per submission with: `run_id`, `ts`, `submission_id`, `reference_code`, `fetcher`, `verdict`, `gates`, per-rule `status` and `evidence`, `warnings`, `feedback_mode` (`template`), `draft`, `draft_sha256`, `duration_ms`, `needs_human_approval`, `auto_send`, and the later `human_decision` and `human_edits` fields. `results/decisions.csv` is the reviewer-facing summary and `results/errors.log` is created only when a run has errors.
+`results/run_log.jsonl` writes one JSON object per submission with: `run_id`, `ts`, `submission_id`, `reference_code`, `fetcher`, `verdict`, `gates`, per-rule `status` and `evidence`, `warnings`, `feedback_mode` (`template`), `draft`, `draft_sha256`, `duration_ms`, `needs_human_approval`, `auto_send`, and the later `human_decision` and `human_edits` fields. `results/decisions.csv` is the reviewer-facing summary. `results/errors.log` is removed at the start of each run and recreated only if that run has errors, so it always describes the latest run.
 
 A reviewer can answer "why was S014 rejected?" from the log: filter on `submission_id` and read R06's evidence ("found on README line 2; must be in repo name or line 1"). Reviewer decisions and edits can be stored later to revise templates, but they are not used to change the synthetic labels automatically.
 
