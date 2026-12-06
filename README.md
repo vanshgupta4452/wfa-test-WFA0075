@@ -53,4 +53,4 @@ No LLM or retrieval model is used: these checks are exact lookups and determinis
 
 ## AI assistance
 
-An AI coding assistant (OpenCode) helped scaffold the implementation, tests and documentation from a specification, and helped format Part A from the applicant's captured evidence. The applicant reviewed the code, supplied the real touchpoint facts and remains responsible for every line; AI use is disclosed on the submission form.
+Claude, Codex and OpenCode all assisted with this project, including planning, implementation, tests and documentation. The applicant supplied and checked the touchpoint evidence, reviewed the code and remains responsible for every line. AI assistance is disclosed on the submission form.
