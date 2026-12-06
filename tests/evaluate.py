@@ -71,6 +71,7 @@ def main():
                 "precision": ratio(true_positive, predicted_positive),
                 "recall": ratio(true_positive, expected_positive),
                 "expected_failures": expected_positive,
+                "predicted_failures": predicted_positive,
             }
         split_results = [by_id[sid] for sid in ids]
         durations = [r.duration_ms for r in split_results]
@@ -122,13 +123,48 @@ def main():
                 f"{human_recall} | "
                 f"{d['counting_accuracy']:.1%} | {d['unauthorized_sends']} |"
             )
-    lines += ["", f"Mock pipeline wall time: {evaluation['run']['wall_ms']:.3f} ms.", "", "## Mismatches", ""]
+    lines += ["", f"Mock pipeline wall time: {evaluation['run']['wall_ms']:.3f} ms.", ""]
+
+    held = evaluation["held_out"]
+    if held.get("rows"):
+        missing_gates = [g for g, m in held["gate_fail_metrics"].items()
+                         if g != "G4" and m["expected_failures"] == 0]
+        missing_verdicts = [v for v in ("COMPLETE", "INCOMPLETE", "NEEDS_HUMAN", "LATE", "SUPERSEDED")
+                            if held["verdict_counts"].get(v, 0) == 0]
+        coverage = "Held-out coverage note: "
+        notes = []
+        if missing_gates:
+            notes.append("no failure examples for " + ", ".join(missing_gates))
+        if missing_verdicts:
+            notes.append("no examples of " + ", ".join(missing_verdicts))
+        if notes:
+            coverage += "; ".join(notes) + ". Those figures are `n/a`, not a pass."
+        else:
+            coverage += "every failure gate and verdict has at least one example."
+        coverage += " G4 is human-only by design, so its failure metrics are always `n/a`."
+        lines += [coverage, ""]
+
+    lines += ["## Gate metrics (all rows)", "", "| Gate | Expected failures | Predicted failures | Precision | Recall |", "|---|---:|---:|---:|---:|"]
+    for gate, m in evaluation["all"]["gate_fail_metrics"].items():
+        precision = f"{m['precision']:.1%}" if m["precision"] is not None else "n/a"
+        recall = f"{m['recall']:.1%}" if m["recall"] is not None else "n/a"
+        lines.append(f"| {gate} | {m['expected_failures']} | {m['predicted_failures']} | {precision} | {recall} |")
+
+    lines += ["", "## Mismatches", ""]
     if mismatches:
         for m in mismatches:
             lines.append(f"- {m['submission_id']} ({m['scenario']}): expected {m['expected']}, got {m['actual']}; evidence: {m['evidence']}")
     else:
         lines.append("No verdict mismatches.")
-    lines += ["", "## Gate metrics", "", "Per-split precision and recall are in `evaluation.json`; `null` means the split has no positive examples or predictions.", ""]
+    lines += [
+        "",
+        "## Timing",
+        "",
+        f"All 30 rows ran in {evaluation['run']['wall_ms']:.3f} ms of mock wall time "
+        f"(median {evaluation['all']['duration_ms_median']:.3f} ms, max {evaluation['all']['duration_ms_max']:.3f} ms per row). "
+        "Live network checks would add external latency.",
+        "",
+    ]
     (out / "evaluation.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"Evaluated {len(rows)} submissions; wrote results/evaluation.json and results/evaluation.md")
     return 1 if mismatches else 0

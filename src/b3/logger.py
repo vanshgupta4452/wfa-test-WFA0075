@@ -14,6 +14,8 @@ class JsonlLogger:
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.log_path = self.output_dir / "run_log.jsonl"
         self.error_path = self.output_dir / "errors.log"
+        self._run_log_written = False
+        self._error_log_written = False
 
     def log_result(self, result: CheckResult, fetcher_name: str = "mock") -> None:
         record = {
@@ -35,10 +37,14 @@ class JsonlLogger:
             "human_decision": None,
             "human_edits": None,
         }
-        with self.log_path.open("a", encoding="utf-8") as handle:
+        mode = "a" if self._run_log_written else "w"
+        with self.log_path.open(mode, encoding="utf-8") as handle:
             handle.write(json.dumps(record, sort_keys=True) + "\n")
+        self._run_log_written = True
 
     def log_error(self, submission_id: str, message: str) -> None:
         safe = {"submission_id": submission_id, "error": message[:300]}
-        with self.error_path.open("a", encoding="utf-8") as handle:
+        mode = "a" if self._error_log_written else "w"
+        with self.error_path.open(mode, encoding="utf-8") as handle:
             handle.write(json.dumps(safe, sort_keys=True) + "\n")
+        self._error_log_written = True

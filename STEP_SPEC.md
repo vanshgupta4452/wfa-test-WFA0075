@@ -1,52 +1,133 @@
 # B3: Check a test-task submission
 
-This is a local, offline prototype for screening IFA hackathon submissions. It runs deterministic checks over synthetic inputs and routes uncertain cases and all outbound drafts to a human.
+This is a local prototype for screening IFA hackathon submissions. It runs deterministic checks over synthetic inputs, attaches evidence to every gate, and routes uncertain cases and all outbound drafts to a human. The default fetcher is an offline mock so the whole run is reproducible with no credentials or network.
 
 ## 1. Trigger and input
 
-The implemented trigger is a person running the CLI on a CSV export of the submission form. Each row contains `submission_id`, `submitted_at`, `email`, `reference_code`, `repo_url`, `video_url`, `option`, and `hours`. The run also reads `applicants.csv` to match issued codes to synthetic emails and `world.json` as mock repository/video state. There is no live form connector.
+The implemented trigger is a person running the CLI on a CSV export of the submission form:
+
+```bash
+PYTHONPATH=src python -m b3.run --data data --out results --fetcher mock
+```
+
+Each row has `submission_id`, `submitted_at`, `email`, `reference_code`, `repo_url`, `video_url`, `option`, `hours`. The run also reads `applicants.csv` (issued code to email) and `world.json` (mock repository and video state).
+
+The production trigger would be a new response row from the submission form, with two scheduled batches: one continuous run that checks each submission as it arrives, and one pre-deadline run before the form's promised missing-item notice time. There is no live form connector in this prototype.
 
 ## 2. Data
 
-The fixed-seed generator creates 30 submissions for 28 synthetic people, 40 issued codes, simulated repository/video states, and separate labels. Scenarios cover good submissions and resubmissions, missing/private/broken repositories, reference-code errors, inaccessible/unknown/long videos, secret patterns, empty repositories, suspected PII, email mismatch and a late submission. See `data/labels.csv` for the expected result of each generated row.
+`data/generate.py` uses only `random.Random(20261206)` and writes byte-identical files on every run (verified by `tests/test_generate.py`). It creates:
+
+- 40 issued codes `WFA0101` to `WFA0140` with `@example.com` emails (`applicants.csv`).
+- 30 submissions for 28 people, including exactly two resubmission pairs (`submissions.csv`).
+- Simulated repository and video state (`world.json`), with secret-shaped runtime placeholders expanded only by the mock fetcher.
+- Separate expected answers (`labels.csv`), never read by the pipeline.
+
+| Scenario | Rows | Expected | Failed gates / human rules |
+|---|---:|---|---|
+| good, good_readme_only, good_resubmit | 6 | COMPLETE | none |
+| earlier_bad (superseded by the later good row) | 2 | SUPERSEDED | n/a |
+| repo_404, repo_private, bad_url | 5 | INCOMPLETE | G1 |
+| missing_code, code_line2, wrong_code | 4 | INCOMPLETE | G2 |
+| video_signin, video_dead | 3 | INCOMPLETE | G3 |
+| secret_committed | 2 | INCOMPLETE | G5 |
+| video_unknown_host | 1 | NEEDS_HUMAN | R07 |
+| empty_repo | 2 | NEEDS_HUMAN | R12 |
+| pii_in_readme | 1 | NEEDS_HUMAN | R11 |
+| email_mismatch | 1 | NEEDS_HUMAN | R02 |
+| code_lowercase | 1 | COMPLETE (warning R01) | none |
+| video_too_long | 1 | COMPLETE (warning R09) | none |
+| late | 1 | LATE | n/a |
+
+People, not rows, are shuffled into `dev` (19 people, 20 rows) and `held_out` (9 people, 10 rows); each resubmission pair stays in the same split.
 
 ## 3. Retrieval
 
-Not used. Each check uses the submitted link, the issued-code map, or repository metadata; there are no historical examples or similarity search needs.
+Not used. Every check is an exact lookup on the submitted link, the issued-code table, or repository metadata. There is no historical answer set and no similarity decision, so embeddings and vector search would add cost without improving an exact gate.
 
 ## 4. Rules
 
-Rules R01–R15 are implemented in `src/b3/rules.py` and tested individually. R01–R03 check code format, code/email association and deadline. R04–R06 check GitHub URL/access and reference-code placement. R07–R09 check supported video host, anonymous access and duration. R10 scans secret patterns and filenames. R11 screens for non-example email addresses and Indian mobile numbers; hits require human judgment and are never an automatic G4 rejection. R12–R13 check repository substance/layout; R14–R15 validate option and reported hours.
+Rules are pure functions in `src/b3/rules.py`; each is exercised by the named test in `tests/test_rules.py` unless noted.
 
-G1–G5 represent repository access, reference-code placement, video access, synthetic-data screening and secret exposure. A gate takes its worst rule status (`FAIL` before `HUMAN`, then `WARN`, `PASS`, `SKIP`). HTTP 404 is documented as “private or does not exist,” since anonymous access cannot distinguish those cases. Secret and PII evidence is redacted.
+| Rule | Gate | Logic | Result | Test |
+|---|---|---|---|---|
+| R01 | - | Strip and upper-case the form code; must match `^WFA\d{4}$`. | Unchanged PASS, normalised WARN, else HUMAN. | `test_code_normalization_and_unknown_code` |
+| R02 | - | Code must exist in `applicants.csv` and the form email must equal the issued email. Skipped if R01 is HUMAN. | Mismatch or unknown HUMAN, with masked emails. | `test_email_mismatch_is_human_and_masked`, `test_email_mismatch_mask_still_distinguishes_the_two_addresses` |
+| R03 | - | Parse `submitted_at` as timezone-aware ISO 8601 and compare with `2026-12-06T23:59:59+05:30`. | After deadline FAIL, malformed or naive HUMAN. | `test_deadline_and_bad_timestamps` |
+| R04 | G1 | Parse the URL; require `https`, host `github.com`/`www.github.com`, owner and repo path, no credentials, query, fragment or `..`. | Fail evidence: "not a GitHub repository URL". | `test_repo_url_and_anonymous_access`, `test_repo_url_rejects_http_and_path_traversal` |
+| R05 | G1 | Anonymous repository fetch. | ok PASS, not-found-or-private FAIL, error HUMAN. | `test_repo_url_and_anonymous_access`, `test_repo_fetch_error_is_human_not_rejection` |
+| R06 | G2 | Candidate code as an exact token in the repository name or README physical line 1. | PASS with location, FAIL with where a different or later code was found. | `test_repo_code_locations_and_exact_token` |
+| R07 | G3 | Video host must be in the supported set (YouTube, youtu.be, Loom, Drive). | Invalid URL FAIL, other host HUMAN, allowed PASS. | `test_video_host_visibility_and_duration` |
+| R08 | G3 | Anonymous video fetch; skipped if R07 is not PASS. | ok PASS, sign-in/not-found FAIL, error HUMAN. | `test_video_host_visibility_and_duration` |
+| R09 | - | Duration at most 300 seconds. | Over limit WARN, unknown WARN. | `test_video_host_visibility_and_duration` |
+| R10 | G5 | Scan file names and small file contents for secret patterns and secret-bearing names. | Any hit FAIL; evidence redacted to first four characters and length. | `test_secret_scanner_redacts_and_allows_example_env` |
+| R11 | G4 | Scan contents for non-example emails and Indian mobile numbers. | Any hit HUMAN with masked evidence; clean PASS (a screen, not proof). | `test_pii_scan_is_human_and_masks_email` |
+| R12 | - | Repository has at least one file under `src/` and one under `tests/`. | Neither HUMAN, one WARN, both PASS. | `test_layout_and_optional_fields_warn_without_rejecting` |
+| R13 | - | Required files and directories exist. | Missing WARN. | `test_layout_and_optional_fields_warn_without_rejecting` |
+| R14 | - | Option is `B1`, `B2` or `B3`. | Else WARN. | `test_layout_and_optional_fields_warn_without_rejecting` |
+| R15 | - | Hours parse as a number with `0 < h <= 40`. | Else WARN. | `test_layout_and_optional_fields_warn_without_rejecting` |
+
+A gate takes the worst status among its rules (`FAIL > HUMAN > WARN > PASS > SKIP`). If R04 or R05 is not PASS, R06 and R10 to R13 are `SKIP` ("repo not readable"). If R07 is not PASS, R08 and R09 are `SKIP`.
 
 ## 5. LLM layer
 
-Not used. Gate decisions are exact rule checks, and feedback only needs to explain the result. A model would add cost and risk without improving this narrow task.
+Not used. The gate decisions are exact checks with reproducible evidence, and the feedback only explains an already-decided result. A model would add cost, latency and prompt-injection risk without improving a rule that must be auditable in a live review.
 
 ## 6. Checks and human gate
 
-The program emits a status and evidence for each G1–G5 gate in `results/decisions.csv`; detailed rule evidence is also stored in the run log. Any failed gate produces `INCOMPLETE`; uncertainty produces `NEEDS_HUMAN`; late rows are `LATE`; earlier on-time resubmissions are `SUPERSEDED`. A rejection draft is never sent automatically. All candidate-facing drafts, including acknowledgements, wait for human approval (`auto_send` is always false). G4 screening hits are referred to a person and are not treated as proof of real data.
+The program emits a status and evidence for G1 to G5, and detail for every rule, in `results/decisions.csv` and `results/run_log.jsonl`. Verdict logic:
+
+- any gate `FAIL` gives `INCOMPLETE`;
+- otherwise any `HUMAN` rule gives `NEEDS_HUMAN`;
+- otherwise `COMPLETE`.
+
+A rejection is never sent automatically: `auto_send` is `False` for every result, including acknowledgements. The reviewer sees the verdict, the failed gates with evidence, the human-only flags and the draft. `NEEDS_HUMAN` produces a reviewer note, not a rejection message. A human decides, edits or rejects every candidate-facing draft.
 
 ## 7. Failure handling
 
-Malformed required input becomes `NEEDS_HUMAN` without a fetch. A fetch exception is isolated to that row and becomes a human review case. Unknown video hosts are referred to a person. Rows after the deadline are marked `LATE` without external checks. For repeat submissions, the latest on-time row counts and earlier ones are `SUPERSEDED`. Mock mode has no external service outages; live integrations were not implemented or tested.
+| Failure | Behaviour | Who is told |
+|---|---|---|
+| Missing or malformed required field | `NEEDS_HUMAN`, no external fetch | Reviewer queue |
+| Timestamp missing, naive or malformed | `NEEDS_HUMAN`, no external fetch | Reviewer queue |
+| Submission after the deadline | `LATE`, no external fetch | Reviewer queue |
+| Several on-time submissions by one person | Latest counts; earlier rows `SUPERSEDED` with the ID that counts | Reviewer queue |
+| Repository 404 (private or missing) | R05 `FAIL`, evidence says anonymous 404 | Reviewer queue |
+| Repository or video check throws | Row isolated as `NEEDS_HUMAN`; batch continues | `results/errors.log` plus summary |
+| Unknown video host | R07 `HUMAN` | Reviewer queue |
+| Incomplete content for a live scan | R10 or R11 must return `HUMAN`, never `PASS` | Reviewer queue |
+
+Mock mode has no external outages; live integrations were not implemented or tested. The mock therefore exercises the error paths through tests, not through real network failures.
 
 ## 8. Tests and evaluation
 
-`pytest -q` runs unit and pipeline tests. `PYTHONPATH=src python tests/evaluate.py` compares results against the held-out labels and writes `results/evaluation.json` and `results/evaluation.md`. On this generated fixture, verdict accuracy is 100% on dev (20 rows), held-out (10 rows), and all 30 rows; unsafe pass is 0; human-rule recall and counting accuracy are 100%; unauthorized sends are 0. These numbers validate fixture behavior only: the rules and labels were designed together, and the dataset is small.
+`pytest -q` contains 27 tests: generator reproducibility and data invariants, one or more cases per rule, pipeline counting, late and superseded no-fetch behaviour, crash isolation, deterministic tie-breaking, CLI output, and feedback redaction.
+
+`PYTHONPATH=src python tests/evaluate.py` compares the run with `labels.csv` and writes `results/evaluation.json` and `results/evaluation.md`.
+
+| Split | Rows | Verdict accuracy | Unsafe pass | False alarms | Human-rule recall | Count accuracy | Unauthorised sends |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dev | 20 | 100% | 0 | 0 | 100% | 100% | 0 |
+| held out | 10 | 100% | 0 | 0 | 100% | 100% | 0 |
+| all | 30 | 100% | 0 | 0 | 100% | 100% | 0 |
+
+Honest limitation: the data and labels are synthetic and were authored alongside the rules, so these numbers show that the implementation matches its designed cases, not real-world accuracy. The held-out split is small and does not exercise the G3 video gate or the G4 PII screen, and it has no LATE row, so those figures are `n/a` there rather than evidence of a pass. G4 is human-only by design, so its failure metrics are always `n/a`. The evaluation script reports per-gate precision and recall and the held-out coverage gaps.
 
 ## 9. Cost and speed
 
-No model or third-party API is called in mock mode. On the recorded run, all 30 rows took about 4.4 ms wall-clock time on the development machine. Local machine cost is excluded. For illustration, processing 300 submissions in a monthly batch still has no per-call API expense in mock mode. Any future live integration would have separate latency and service limits and needs measurement.
+Mock mode calls no model and no third-party API, so cost is zero and it performs no network calls. The full 30-row run takes a few milliseconds on the development machine (median and maximum per row are in `results/evaluation.md`). At an illustrative 300 submissions per monthly run, the mock CPU time stays negligible; local machine cost is excluded.
+
+A live repository/video check would be dominated by network latency and service limits, not CPU. That latency and any GitHub rate limits are unmeasured because live integration was not implemented. This is a deliberate choice: a tested mock beats an untested live path, and the task allows a clearly marked mock when no paid key is needed.
 
 ## 10. Logging
 
-`results/run_log.jsonl` records the run and submission IDs, fetcher, verdict, each rule/gate status and evidence, warnings, draft hash, timing, and human-decision fields. `results/decisions.csv` provides the reviewer-facing gate summary. Error records omit exception details that could expose sensitive input. Human decisions and edits can be recorded for later review, but are not used to change the synthetic labels automatically.
+`results/run_log.jsonl` writes one JSON object per submission with: `run_id`, `ts`, `submission_id`, `reference_code`, `fetcher`, `verdict`, `gates`, per-rule `status` and `evidence`, `warnings`, `feedback_mode` (`template`), `draft`, `draft_sha256`, `duration_ms`, `needs_human_approval`, `auto_send`, and the later `human_decision` and `human_edits` fields. `results/decisions.csv` is the reviewer-facing summary and `results/errors.log` is created only when a run has errors.
+
+A reviewer can answer "why was S014 rejected?" from the log: filter on `submission_id` and read R06's evidence ("found on README line 2; must be in repo name or line 1"). Reviewer decisions and edits can be stored later to revise templates, but they are not used to change the synthetic labels automatically.
 
 ## What I would do next
 
-- Complete the Part A log from real source messages and actions.
-- Test anonymous GitHub and video checks against representative links before adding live integrations.
-- Add duplicate-repository detection and a pre-deadline missing-item run.
+- Send approved drafts through an email API with a per-person send log, after the human gate.
+- Add duplicate-repository detection (one repo URL used by two reference codes) and route it to a person.
+- Schedule a pre-deadline missing-item run so the form's 18:00 promise is actually met.
+- Add a tested live fetcher behind an explicit flag, with timeouts and rate-limit handling, and document the hosts tested.
 - Store reviewer decisions only after defining retention and access controls.

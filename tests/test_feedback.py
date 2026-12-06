@@ -26,3 +26,21 @@ def test_superseded_has_no_draft_and_complete_is_held():
     complete = build_result_draft(CheckResult("S002", "WFA0123", "COMPLETE"))
     assert superseded.draft == ""
     assert complete.draft and complete.needs_human_approval and not complete.auto_send
+
+
+def test_candidate_drafts_do_not_leak_internal_review_instructions():
+    incomplete = build_result_draft(CheckResult("S004", "WFA0123", "INCOMPLETE", rules=[
+        RuleResult("R05", "G1", "FAIL", "HTTP 404 anonymously")]))
+    complete = build_result_draft(CheckResult("S002", "WFA0123", "COMPLETE"))
+    for result in (incomplete, complete):
+        text = result.draft.lower()
+        assert "human approval" not in text
+        assert "must review" not in text
+        assert result.needs_human_approval is True
+
+
+def test_late_draft_is_candidate_facing_not_reviewer_note():
+    late = build_result_draft(CheckResult("S030", "WFA0125", "LATE"))
+    assert late.draft.startswith("Hello")
+    assert "Reviewer:" not in late.draft
+    assert late.needs_human_approval is True

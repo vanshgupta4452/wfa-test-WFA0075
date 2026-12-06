@@ -233,7 +233,7 @@
     "https://github.com/fake-user-14/project-14": {
       "contents": {
         ".env.example": "# Mock mode requires no credentials.\n",
-        "README.md": "# Synthetic project\n\nWFA0114\n",
+        "README.md": "# Synthetic project\nWFA0114\n",
         "src/main.py": "def main():\n    return 'synthetic'\n",
         "tests/test_main.py": "def test_main():\n    assert True\n"
       },
@@ -250,7 +250,7 @@
         "results/summary.md"
       ],
       "name": "project-14",
-      "readme": "# Synthetic project\n\nWFA0114\n",
+      "readme": "# Synthetic project\nWFA0114\n",
       "visibility": "public"
     },
     "https://github.com/fake-user-15/wfa-test-WFA0140": {

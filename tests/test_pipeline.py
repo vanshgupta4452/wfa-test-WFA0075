@@ -74,6 +74,16 @@ def test_malformed_required_data_avoids_fetch():
     assert result.verdict == "NEEDS_HUMAN"
 
 
+def test_equal_timestamps_break_ties_deterministically_by_submission_id():
+    rows, issued, world = fixtures()
+    row = next(r for r in rows if r["submission_id"] == "S001")
+    duplicate = dict(row, submission_id="S999")
+    results = run_batch([row, duplicate], issued, MockFetcher(world), "2026-12-06T23:59:59+05:30")
+    by_id = {r.submission_id: r for r in results}
+    assert by_id["S999"].counted is True
+    assert by_id["S001"].verdict == "SUPERSEDED"
+
+
 def test_generator_outputs_are_reproducible():
     paths = [ROOT / "data" / name for name in ("applicants.csv", "submissions.csv", "world.json", "labels.csv")]
     before = [p.read_bytes() for p in paths]

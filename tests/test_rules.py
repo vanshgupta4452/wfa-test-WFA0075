@@ -49,6 +49,13 @@ def test_email_mismatch_is_human_and_masked():
     assert "someone@example.com" not in rule.evidence
 
 
+def test_email_mismatch_mask_still_distinguishes_the_two_addresses():
+    rule = by_id(run(row=base_row(email="cand124@example.com")), "R02")
+    assert rule.status == "HUMAN"
+    assert "ca***4@example.com" in rule.evidence
+    assert "ca***3@example.com" in rule.evidence
+
+
 def test_deadline_and_bad_timestamps():
     assert by_id(run(row=base_row(submitted_at="2026-12-06T23:59:59+05:30")), "R03").status == "PASS"
     assert by_id(run(row=base_row(submitted_at="2026-12-07T00:00:00+05:30")), "R03").status == "FAIL"
@@ -62,6 +69,17 @@ def test_repo_url_and_anonymous_access():
     results = run(repo=private)
     assert by_id(results, "R05").status == "FAIL"
     assert aggregate_gates(results)["G1"] == "FAIL"
+
+
+def test_repo_url_rejects_http_and_path_traversal():
+    assert by_id(run(row=base_row(repo_url="http://github.com/fake-user/wfa-test-WFA0123")), "R04").status == "FAIL"
+    assert by_id(run(row=base_row(repo_url="https://github.com/fake-user/../wfa-test-WFA0123")), "R04").status == "FAIL"
+
+
+def test_repo_fetch_error_is_human_not_rejection():
+    results = run(repo=good_repo(status="error"))
+    assert by_id(results, "R05").status == "HUMAN"
+    assert aggregate_gates(results)["G1"] == "HUMAN"
 
 
 def test_repo_code_locations_and_exact_token():
@@ -94,6 +112,7 @@ def test_secret_scanner_redacts_and_allows_example_env():
     assert secret not in " ".join(findings)
     assert not check_secret_scan(good_repo(files=[".env.example"], contents={".env.example": "KEY=your-key-here"}))
     assert check_secret_scan(good_repo(files=[".env.local"], contents={".env.local": ""}))
+    assert check_secret_scan(good_repo(files=[".env.example.bak"], contents={".env.example.bak": ""}))
 
 
 def test_pii_scan_is_human_and_masks_email():

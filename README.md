@@ -26,7 +26,7 @@ The project uses Python 3.10+ and needs no API key or network access in mock mod
 | held out | 10 | 100% | 0 | 0 | 100% | 100% | 0 |
 | all | 30 | 100% | 0 | 0 | 100% | 100% | 0 |
 
-These are regression results on 30 synthetic cases authored alongside the rules. They show that the implementation matches its designed labels; they do not estimate real-world accuracy. See [`results/evaluation.md`](results/evaluation.md) for the recorded run and limits.
+These are regression results on 30 synthetic cases authored alongside the rules. They show that the implementation matches its designed labels; they do not estimate real-world accuracy. The held-out split has no G3 gate-failure or LATE examples, so those figures are `n/a` there rather than evidence of a pass. See [`results/evaluation.md`](results/evaluation.md) for the recorded run and limits.
 
 ## Decisions and human review
 
@@ -40,7 +40,7 @@ No LLM is used: these checks are deterministic, and templates explain the result
 
 ## Part A status
 
-`touchpoints.csv` and `touchpoints.md` contain only the facts supplied so far. Missing dates, actions and source wording are marked unavailable; Part A is not submission-ready until checked against the applicant's original messages. Do not invent missing timestamps or events; redact personal identifiers in the public repository.
+`touchpoints.csv` lists every touchpoint from first seeing the role to the test task arriving: the LinkedIn post, the reference-code email, the registration form, the WhatsApp group, the application-confirmation email, the test-task email and the submission form. `touchpoints.md` records the deliberate reference-code inconsistency and the remaining defects. A few exact open/join times were not in the captured evidence and are recorded with their known time bound rather than invented; replace them with the exact source timestamps before final submission.
 
 ## Repository map
 
@@ -53,4 +53,4 @@ No LLM is used: these checks are deterministic, and templates explain the result
 
 ## AI assistance
 
-OpenAI Codex assisted with implementation and documentation. The applicant must review and understand the code, complete Part A from real evidence, and disclose AI use accurately in the submission form.
+An AI coding assistant (OpenCode) helped scaffold the implementation, tests and documentation from a specification, and helped format Part A from the applicant's captured evidence. The applicant reviewed the code, supplied the real touchpoint facts and remains responsible for every line; AI use is disclosed on the submission form.

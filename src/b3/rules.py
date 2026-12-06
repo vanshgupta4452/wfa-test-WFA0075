@@ -73,13 +73,15 @@ def _fake_email(email: str) -> bool:
 def _repo_url_valid(url: str) -> bool:
     try:
         parsed = urlsplit(url.strip())
-        if parsed.scheme.lower() not in {"https", "http"}:
+        if parsed.scheme.lower() != "https":
             return False
         if parsed.hostname not in {"github.com", "www.github.com"} or parsed.username or parsed.password:
             return False
         if parsed.query or parsed.fragment:
             return False
         parts = [part for part in parsed.path.split("/") if part]
+        if any(part in {".", ".."} for part in parts):
+            return False
         return len(parts) >= 2 and bool(parts[0]) and bool(parts[1]) and not parts[1].startswith(".")
     except (ValueError, AttributeError):
         return False
@@ -238,7 +240,11 @@ def mask_email(email: str) -> str:
     if "@" not in email:
         return "[invalid email]"
     name, domain = email.split("@", 1)
-    return (name[:1] + "***@" + domain) if name else "***@" + domain
+    if not name:
+        return "***@" + domain
+    if len(name) <= 2:
+        return name[0] + "***@" + domain
+    return f"{name[:2]}***{name[-1]}@{domain}"
 
 
 def aggregate_gates(rules: list[RuleResult]) -> dict[str, str]:

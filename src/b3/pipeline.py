@@ -54,13 +54,17 @@ def run_batch(rows, issued, fetcher, deadline, logger=None) -> list[CheckResult]
         i for i, _ in indexed
         if parsed[i] is not None and parsed[i] <= deadline_dt
     }
+
+    def _recency(index: int) -> tuple[datetime, str]:
+        return parsed[index], rows[index].get("submission_id", "")
+
     latest: dict[str, int] = {}
     for i, row in indexed:
         if i not in on_time:
             continue
         key = _identity(row, issued)
         prior = latest.get(key)
-        if prior is None or parsed[i] > parsed[prior]:
+        if prior is None or _recency(i) > _recency(prior):
             latest[key] = i
     counted_indexes = set(latest.values())
     results: list[CheckResult] = []

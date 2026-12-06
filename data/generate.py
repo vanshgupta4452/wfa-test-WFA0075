@@ -104,7 +104,7 @@ def make_repo(scenario: str, code: str, url_code: str, row_index: int) -> dict |
         readme = f"# {readme_code} synthetic project\n\nFixture.\n"
     elif scenario == "code_line2":
         repo_name = f"project-{row_index:02d}"
-        readme = f"# Synthetic project\n\n{code}\n"
+        readme = f"# Synthetic project\n{code}\n"
     elif scenario == "wrong_code":
         other_code = "WFA0140" if code != "WFA0140" else "WFA0139"
         repo_name = f"wfa-test-{other_code}"
