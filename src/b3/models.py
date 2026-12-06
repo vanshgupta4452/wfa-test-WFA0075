@@ -1,0 +1,49 @@
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class RepoInfo:
+    status: str
+    name: str = ""
+    readme_lines: list[str] = field(default_factory=list)
+    files: list[str] = field(default_factory=list)
+    contents: dict[str, str] = field(default_factory=dict)
+    detail: str = ""
+
+    @property
+    def readme_first_line(self) -> str:
+        if not self.readme_lines:
+            return ""
+        return self.readme_lines[0].lstrip("\ufeff").rstrip("\r\n")
+
+
+@dataclass
+class VideoInfo:
+    status: str
+    duration_s: int | None = None
+    detail: str = ""
+
+
+@dataclass
+class RuleResult:
+    rule: str
+    gate: str = "-"
+    status: str = "PASS"
+    evidence: str = ""
+
+
+@dataclass
+class CheckResult:
+    submission_id: str
+    reference_code: str
+    verdict: str
+    gates: dict[str, str] = field(default_factory=dict)
+    rules: list[RuleResult] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    counted: bool = True
+    needs_human_approval: bool = True
+    auto_send: bool = False
+    draft: str = ""
+    duration_ms: float = 0.0
+    metadata: dict[str, Any] = field(default_factory=dict)

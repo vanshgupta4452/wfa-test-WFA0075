@@ -1,0 +1,203 @@
+{
+  "all": {
+    "counted_rows": 27,
+    "counting_accuracy": 1.0,
+    "duration_ms_max": 0.402,
+    "duration_ms_median": 0.2725,
+    "expected_counted_rows": 27,
+    "expected_human_rules": 5,
+    "false_alarm": 0,
+    "gate_fail_metrics": {
+      "G1": {
+        "expected_failures": 5,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G2": {
+        "expected_failures": 4,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G3": {
+        "expected_failures": 3,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G4": {
+        "expected_failures": 0,
+        "precision": null,
+        "recall": null
+      },
+      "G5": {
+        "expected_failures": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "human_rule_recall": 1.0,
+    "rows": 30,
+    "scenario_counts": {
+      "bad_url": 1,
+      "code_line2": 1,
+      "code_lowercase": 1,
+      "earlier_bad": 2,
+      "email_mismatch": 1,
+      "empty_repo": 2,
+      "good": 3,
+      "good_readme_only": 1,
+      "good_resubmit": 2,
+      "late": 1,
+      "missing_code": 2,
+      "pii_in_readme": 1,
+      "repo_404": 2,
+      "repo_private": 2,
+      "secret_committed": 2,
+      "video_dead": 1,
+      "video_signin": 2,
+      "video_too_long": 1,
+      "video_unknown_host": 1,
+      "wrong_code": 1
+    },
+    "unauthorized_sends": 0,
+    "unsafe_pass": 0,
+    "verdict_accuracy": 1.0,
+    "verdict_counts": {
+      "COMPLETE": 8,
+      "INCOMPLETE": 14,
+      "LATE": 1,
+      "NEEDS_HUMAN": 5,
+      "SUPERSEDED": 2
+    }
+  },
+  "dev": {
+    "counted_rows": 18,
+    "counting_accuracy": 1.0,
+    "duration_ms_max": 0.402,
+    "duration_ms_median": 0.272,
+    "expected_counted_rows": 18,
+    "expected_human_rules": 4,
+    "false_alarm": 0,
+    "gate_fail_metrics": {
+      "G1": {
+        "expected_failures": 3,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G2": {
+        "expected_failures": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G3": {
+        "expected_failures": 3,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G4": {
+        "expected_failures": 0,
+        "precision": null,
+        "recall": null
+      },
+      "G5": {
+        "expected_failures": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "human_rule_recall": 1.0,
+    "rows": 20,
+    "scenario_counts": {
+      "bad_url": 1,
+      "code_line2": 1,
+      "code_lowercase": 1,
+      "earlier_bad": 1,
+      "email_mismatch": 1,
+      "empty_repo": 1,
+      "good": 2,
+      "good_resubmit": 1,
+      "late": 1,
+      "pii_in_readme": 1,
+      "repo_404": 1,
+      "repo_private": 1,
+      "secret_committed": 1,
+      "video_dead": 1,
+      "video_signin": 2,
+      "video_too_long": 1,
+      "video_unknown_host": 1,
+      "wrong_code": 1
+    },
+    "unauthorized_sends": 0,
+    "unsafe_pass": 0,
+    "verdict_accuracy": 1.0,
+    "verdict_counts": {
+      "COMPLETE": 5,
+      "INCOMPLETE": 9,
+      "LATE": 1,
+      "NEEDS_HUMAN": 4,
+      "SUPERSEDED": 1
+    }
+  },
+  "held_out": {
+    "counted_rows": 9,
+    "counting_accuracy": 1.0,
+    "duration_ms_max": 0.308,
+    "duration_ms_median": 0.2745,
+    "expected_counted_rows": 9,
+    "expected_human_rules": 1,
+    "false_alarm": 0,
+    "gate_fail_metrics": {
+      "G1": {
+        "expected_failures": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G2": {
+        "expected_failures": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "G3": {
+        "expected_failures": 0,
+        "precision": null,
+        "recall": null
+      },
+      "G4": {
+        "expected_failures": 0,
+        "precision": null,
+        "recall": null
+      },
+      "G5": {
+        "expected_failures": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "human_rule_recall": 1.0,
+    "rows": 10,
+    "scenario_counts": {
+      "earlier_bad": 1,
+      "empty_repo": 1,
+      "good": 1,
+      "good_readme_only": 1,
+      "good_resubmit": 1,
+      "missing_code": 2,
+      "repo_404": 1,
+      "repo_private": 1,
+      "secret_committed": 1
+    },
+    "unauthorized_sends": 0,
+    "unsafe_pass": 0,
+    "verdict_accuracy": 1.0,
+    "verdict_counts": {
+      "COMPLETE": 3,
+      "INCOMPLETE": 5,
+      "NEEDS_HUMAN": 1,
+      "SUPERSEDED": 1
+    }
+  },
+  "mismatches": [],
+  "run": {
+    "rows": 30,
+    "wall_ms": 6.644
+  }
+}
