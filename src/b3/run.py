@@ -4,9 +4,12 @@ import json
 import sys
 from pathlib import Path
 
+from .advisory import AdvisoryBuilder, fallback_advisory
 from .fetchers import MockFetcher
+from .llm import create_llm
 from .logger import JsonlLogger
 from .pipeline import run_batch
+from .rag import PolicyRetriever
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -57,11 +60,72 @@ def write_summary(path: Path, results) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def write_advisory_summary(path: Path, advisories) -> None:
+    lines = [
+        "# Optional advisory summary", "",
+        "Advisory only: the deterministic gates and verdicts are unchanged. "
+        "Every candidate-facing draft still needs human approval.", "",
+        "| Submission | Provider | Policy support | Citations | Fallback |",
+        "|---|---|---|---:|---|",
+    ]
+    for advisory in advisories:
+        lines.append(
+            f"| {advisory.submission_id} | {advisory.provider} / {advisory.model} | "
+            f"{str(advisory.policy_support).lower()} | {len(advisory.citations)} | "
+            f"{str(advisory.fallback_used).lower()} |"
+        )
+    lines += ["", "Model output is stored separately in `advisories.jsonl`.", ""]
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def _run_advisories(args, results, logger) -> None:
+    retriever = None
+    try:
+        retriever = PolicyRetriever.from_directory(args.policy_dir)
+    except Exception as exc:
+        print(f"warning: advisory retrieval unavailable: {type(exc).__name__}", file=sys.stderr)
+    try:
+        llm = create_llm(args.llm, model=args.llm_model, base_url=args.llm_base_url)
+    except Exception as exc:
+        print(f"warning: advisory provider unavailable: {exc}", file=sys.stderr)
+        llm = None
+    if llm is None:
+        advisories = [
+            fallback_advisory(result, "Advisory provider unavailable; deterministic template used")
+            for result in results
+        ]
+        for advisory in advisories:
+            logger.log_advisory(advisory)
+        write_advisory_summary(args.out / "advisory_summary.md", advisories)
+        print("Advisory provider unavailable; deterministic templates written.", file=sys.stderr)
+        return
+    builder = AdvisoryBuilder(retriever, llm)
+    advisories = []
+    for result in results:
+        try:
+            advisory = builder.build(result)
+        except Exception as exc:
+            advisory = fallback_advisory(
+                result, f"{type(exc).__name__}: unexpected advisory error; deterministic fallback used",
+            )
+        advisories.append(advisory)
+        logger.log_advisory(advisory)
+    write_advisory_summary(args.out / "advisory_summary.md", advisories)
+    print(f"Advisory mode: {args.llm} (advisory only; gates and verdicts unchanged).")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Check synthetic B3 submissions")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument("--fetcher", choices=("mock",), default="mock")
+    parser.add_argument(
+        "--llm", choices=("none", "mock", "openai"), default="none",
+        help="optional reviewer advisory; default none keeps the run rules-only",
+    )
+    parser.add_argument("--policy-dir", type=Path, default=Path("docs/policy"))
+    parser.add_argument("--llm-model", default=None, help="override B3_LLM_MODEL")
+    parser.add_argument("--llm-base-url", default=None, help="override B3_LLM_BASE_URL")
     args = parser.parse_args(argv)
     try:
         rows = read_csv(args.data / "submissions.csv")
@@ -76,6 +140,8 @@ def main(argv=None) -> int:
     results = run_batch(rows, issued, fetcher, "2026-12-06T23:59:59+05:30", logger)
     write_decisions(args.out / "decisions.csv", results)
     write_summary(args.out / "summary.md", results)
+    if args.llm != "none":
+        _run_advisories(args, results, logger)
     for result in results:
         print(f"{result.submission_id} {result.reference_code or '-'} {result.verdict}")
     return 0

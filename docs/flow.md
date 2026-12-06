@@ -20,9 +20,13 @@ flowchart TD
     L --> Q
     K --> Q
     S --> O[Record superseded; no draft]
+    E -. optional --llm mock/openai .-> P[Retrieve policy chunks and build advisory]
+    P --> P2{Schema, citation and guardrail checks pass?}
+    P2 -->|Yes| P3[Write advisories.jsonl; gates unchanged]
+    P2 -->|No| P4[Use deterministic template]
     Q --> R[Review gate evidence and draft]
     R --> X[Human approves, edits, or rejects]
     X --> Z[Append decision to run log]
 ```
 
-The default run uses generated fixtures only. It never sends email or messages.
+The default run uses generated fixtures only. It never sends email or messages. The dotted advisory branch is optional; it can add a summary and draft but cannot change the deterministic gate result.

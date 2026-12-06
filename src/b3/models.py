@@ -54,3 +54,19 @@ class CheckResult:
     draft: str = ""
     duration_ms: float = 0.0
     metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Advisory:
+    submission_id: str
+    provider: str
+    model: str
+    prompt_version: str
+    summary: str
+    feedback: str
+    citations: list[dict[str, str]] = field(default_factory=list)
+    uncertainties: list[str] = field(default_factory=list)
+    policy_support: bool = False
+    fallback_used: bool = False
+    error: str = ""
+    policy_manifest_version: str = "unknown"

@@ -2,8 +2,8 @@
   "all": {
     "counted_rows": 27,
     "counting_accuracy": 1.0,
-    "duration_ms_max": 0.632,
-    "duration_ms_median": 0.3155,
+    "duration_ms_max": 0.335,
+    "duration_ms_median": 0.2395,
     "expected_counted_rows": 27,
     "expected_human_rules": 5,
     "false_alarm": 0,
@@ -77,8 +77,8 @@
   "dev": {
     "counted_rows": 18,
     "counting_accuracy": 1.0,
-    "duration_ms_max": 0.632,
-    "duration_ms_median": 0.3155,
+    "duration_ms_max": 0.335,
+    "duration_ms_median": 0.2395,
     "expected_counted_rows": 18,
     "expected_human_rules": 4,
     "false_alarm": 0,
@@ -150,8 +150,8 @@
   "held_out": {
     "counted_rows": 9,
     "counting_accuracy": 1.0,
-    "duration_ms_max": 0.518,
-    "duration_ms_median": 0.32799999999999996,
+    "duration_ms_max": 0.29,
+    "duration_ms_median": 0.239,
     "expected_counted_rows": 9,
     "expected_human_rules": 1,
     "false_alarm": 0,
@@ -213,6 +213,6 @@
   "mismatches": [],
   "run": {
     "rows": 30,
-    "wall_ms": 9.273
+    "wall_ms": 5.886
   }
 }

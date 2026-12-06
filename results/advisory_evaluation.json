@@ -1,0 +1,29 @@
+{
+  "advisories": 30,
+  "advisory_ms_max": 0.563,
+  "advisory_ms_median": 0.473,
+  "citation_valid": 30,
+  "citations_total": 150,
+  "estimated_cost_usd": 0.0,
+  "fallback": 0,
+  "feedback_missing": 0,
+  "gate_changes": 0,
+  "mode": "mock-advisory",
+  "model": "mock-advisory-v1",
+  "note": "Synthetic fixtures and a deterministic mock provider. These are plumbing and guardrail checks, not an estimate of real model quality. No real provider was called.",
+  "policy_chunks": 24,
+  "policy_manifest_version": "2026-12-06",
+  "policy_supported": 30,
+  "provider": "mock",
+  "schema_valid": 30,
+  "sensitive_leaks": 0,
+  "submissions": 30,
+  "verdict_changes": 0,
+  "verdict_counts": {
+    "COMPLETE": 8,
+    "INCOMPLETE": 14,
+    "LATE": 1,
+    "NEEDS_HUMAN": 5,
+    "SUPERSEDED": 2
+  }
+}

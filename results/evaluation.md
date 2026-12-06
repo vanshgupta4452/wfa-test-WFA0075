@@ -8,7 +8,7 @@ These are regression results on a small synthetic fixture authored alongside the
 | held_out | 10 | 100.0% | 0 | 0 | 100.0% | 100.0% | 0 |
 | all | 30 | 100.0% | 0 | 0 | 100.0% | 100.0% | 0 |
 
-Mock pipeline wall time: 9.273 ms.
+Mock pipeline wall time: 5.886 ms.
 
 Held-out coverage note: no failure examples for G3; no examples of LATE. Those figures are `n/a`, not a pass. G4 is human-only by design, so its failure metrics are always `n/a`.
 
@@ -28,4 +28,4 @@ No verdict mismatches.
 
 ## Timing
 
-All 30 rows ran in 9.273 ms of mock wall time (median 0.316 ms, max 0.632 ms per row). Live network checks would add external latency.
+All 30 rows ran in 5.886 ms of mock wall time (median 0.239 ms, max 0.335 ms per row). Live network checks would add external latency.

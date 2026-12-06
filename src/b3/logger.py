@@ -14,10 +14,14 @@ class JsonlLogger:
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         self.log_path = self.output_dir / "run_log.jsonl"
         self.error_path = self.output_dir / "errors.log"
-        if self.error_path.exists():
-            self.error_path.unlink()
+        self.advisory_path = self.output_dir / "advisories.jsonl"
+        self.advisory_summary_path = self.output_dir / "advisory_summary.md"
+        for stale in (self.error_path, self.advisory_path, self.advisory_summary_path):
+            if stale.exists():
+                stale.unlink()
         self._run_log_written = False
         self._error_log_written = False
+        self._advisory_log_written = False
 
     def log_result(self, result: CheckResult, fetcher_name: str = "mock") -> None:
         record = {
@@ -50,3 +54,14 @@ class JsonlLogger:
         with self.error_path.open(mode, encoding="utf-8") as handle:
             handle.write(json.dumps(safe, sort_keys=True) + "\n")
         self._error_log_written = True
+
+    def log_advisory(self, advisory) -> None:
+        record = {
+            "run_id": self.run_id,
+            "ts": datetime.now(timezone.utc).isoformat(),
+            **asdict(advisory),
+        }
+        mode = "a" if self._advisory_log_written else "w"
+        with self.advisory_path.open(mode, encoding="utf-8") as handle:
+            handle.write(json.dumps(record, sort_keys=True) + "\n")
+        self._advisory_log_written = True

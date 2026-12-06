@@ -1,0 +1,40 @@
+{
+  "manifest_version": "2026-12-06",
+  "documents": [
+    {
+      "id": "task-hard-gates",
+      "title": "Task hard gates and B3 output",
+      "path": "task_hard_gates.md",
+      "version": "2026-12-06",
+      "sensitivity": "public"
+    },
+    {
+      "id": "placement-policy",
+      "title": "Reference code placement precedence",
+      "path": "placement_policy.md",
+      "version": "2026-12-06",
+      "sensitivity": "public"
+    },
+    {
+      "id": "feedback-policy",
+      "title": "Feedback and human review policy",
+      "path": "feedback_policy.md",
+      "version": "2026-12-06",
+      "sensitivity": "public"
+    },
+    {
+      "id": "privacy-policy",
+      "title": "Synthetic data and privacy policy",
+      "path": "privacy_policy.md",
+      "version": "2026-12-06",
+      "sensitivity": "public"
+    },
+    {
+      "id": "advisory-policy",
+      "title": "LLM and RAG advisory boundaries",
+      "path": "advisory_policy.md",
+      "version": "2026-12-06",
+      "sensitivity": "public"
+    }
+  ]
+}
