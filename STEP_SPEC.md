@@ -43,7 +43,7 @@ People, not rows, are shuffled into `dev` (19 people, 20 rows) and `held_out` (9
 
 ## 3. Retrieval
 
-Not used. Every check is an exact lookup on the submitted link, the issued-code table, or repository metadata. There is no historical answer set and no similarity decision, so embeddings and vector search would add cost without improving an exact gate.
+Not used. Every check is an exact lookup on the submitted link, the issued-code table, or repository metadata; there is no answer-time search over similar past cases, so embeddings would add cost without improving an exact gate. Reminder-only steps such as P05 only move data, so they get the same "not used".
 
 ## 4. Rules
 
@@ -71,7 +71,7 @@ A gate takes the worst status among its rules (`FAIL > HUMAN > WARN > PASS > SKI
 
 ## 5. LLM layer
 
-Not used. The gate decisions are exact checks with reproducible evidence, and the feedback only explains an already-decided result. A model would add cost, latency and prompt-injection risk without improving a rule that must be auditable in a live review.
+Not used. The gates are exact, auditable checks and the feedback only explains a decided result, so a model would add cost, latency and prompt-injection risk. Fine-tuning is not proposed: it changes weights, needs labelled data we lack, and cannot beat an exact gate; retrieval plus rules is sufficient. Data-moving steps such as the P05 reminder also get "not used".
 
 ## 6. Checks and human gate
 

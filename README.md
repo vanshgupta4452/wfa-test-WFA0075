@@ -36,7 +36,7 @@ These are regression results on 30 synthetic cases authored alongside the rules.
 - **G4:** an email/mobile scan flags possible personal data for human judgment. A clean scan is only a screen, not proof that all content is synthetic.
 - **G5:** secret-shaped values and secret-bearing filenames fail, with evidence redacted.
 
-No LLM is used: these checks are deterministic, and templates explain the result. Every candidate-facing draft is held for review. Nothing is sent by the program.
+No LLM or retrieval model is used: these checks are exact lookups and deterministic rules, and templates explain the result. Fine-tuning is not proposed because a labelled corpus is unavailable and exact rules already decide the gate; retrieval plus rules is sufficient. Data-moving steps such as reminders would also be marked "not used". Every candidate-facing draft is held for review. Nothing is sent by the program.
 
 ## Part A status
 
